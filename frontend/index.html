@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Review Analysis Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        #app {
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input[type="text"],
+        input[type="url"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus,
+        input[type="url"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .tab-btn {
+            background: none;
+            border: none;
+            color: #999;
+            padding: 10px 20px;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-box .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+        
+        .stat-box .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        
+        .sentiment {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .sentiment.positive {
+            background: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        
+        .sentiment.neutral {
+            background: #e2e3e5;
+            border-left-color: #6c757d;
+            color: #383d41;
+        }
+        
+        .sentiment.negative {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+        
+        .keywords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .keyword-tag {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .aspect-list {
+            list-style: none;
+            margin: 15px 0;
+        }
+        
+        .aspect-list li {
+            padding: 10px;
+            background: #f5f5f5;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .recommendation {
+            background: #e7f3ff;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #0066cc;
+            color: #004085;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <header>
+                <h1>🎯 E-Commerce Review Analysis Platform</h1>
+                <p>Advanced AI-powered analysis of product reviews from multiple platforms</p>
+            </header>
+            
+            <div class="main-content">
+                <!-- Input Panel -->
+                <div class="card">
+                    <h2>Analyze Product</h2>
+                    
+                    <div class="tabs">
+                        <button 
+                            class="tab-btn" 
+                            :class="{ active: currentTab === 'url' }"
+                            @click="currentTab = 'url'"
+                        >
+                            URL
+                        </button>
+                        <button 
+                            class="tab-btn"
+                            :class="{ active: currentTab === 'custom' }"
+                            @click="currentTab = 'custom'"
+                        >
+                            Custom Reviews
+                        </button>
+                        <button 
+                            class="tab-btn"
+                            :class="{ active: currentTab === 'compare' }"
+                            @click="currentTab = 'compare'"
+                        >
+                            Compare
+                        </button>
+                    </div>
+                    
+                    <!-- URL Analysis Tab -->
+                    <div class="tab-content" :class="{ active: currentTab === 'url' }">
+                        <div class="input-group">
+                            <label>Product URL</label>
+                            <input 
+                                v-model="productUrl" 
+                                type="url" 
+                                placeholder="https://amazon.com/dp/... or flipkart.com/..."
+                            >
+                        </div>
+                        <div class="input-group">
+                            <label>Product Title (Optional)</label>
+                            <input 
+                                v-model="productTitle" 
+                                type="text" 
+                                placeholder="Enter product name"
+                            >
+                        </div>
+                        <button @click="analyzeProduct" :disabled="isLoading">
+                            {{ isLoading ? 'Analyzing...' : 'Analyze Product' }}
+                        </button>
+                    </div>
+                    
+                    <!-- Custom Reviews Tab -->
+                    <div class="tab-content" :class="{ active: currentTab === 'custom' }">
+                        <div class="input-group">
+                            <label>Review Text</label>
+                            <textarea 
+                                v-model="customReview.text" 
+                                placeholder="Enter review text..."
+                                rows="4"
+                            ></textarea>
+                        </div>
+                        <div class="input-group">
+                            <label>Rating (1-5)</label>
+                            <input 
+                                v-model.number="customReview.rating" 
+                                type="range" 
+                                min="1" 
+                                max="5"
+                                step="0.5"
+                            >
+                            <span>{{ customReview.rating }} ⭐</span>
+                        </div>
+                        <button @click="addReview">Add Review</button>
+                        
+                        <div v-if="customReviews.length > 0" style="margin-top: 20px;">
+                            <h3>Reviews to Analyze ({{ customReviews.length }})</h3>
+                            <div v-for="(review, idx) in customReviews" :key="idx" style="padding: 10px; background: #f5f5f5; margin: 5px 0; border-radius: 5px;">
+                                <p>{{ review.text.substring(0, 50) }}... ({{ review.rating }} ⭐)</p>
+                                <button @click="removeReview(idx)" style="font-size: 0.8em; padding: 5px 10px;">Remove</button>
+                            </div>
+                            <button @click="analyzeCustomReviews" :disabled="isLoading" style="margin-top: 10px; width: 100%;">
+                                {{ isLoading ? 'Analyzing...' : 'Analyze Custom Reviews' }}
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Compare Tab -->
+                    <div class="tab-content" :class="{ active: currentTab === 'compare' }">
+                        <div v-for="(url, idx) in compareUrls" :key="idx" class="input-group">
+                            <label>Product URL {{ idx + 1 }}</label>
+                            <div style="display: flex; gap: 10px;">
+                                <input v-model="compareUrls[idx]" type="url" placeholder="https://...">
+                                <button @click="removeCompareUrl(idx)" style="width: 50px;">✕</button>
+                            </div>
+                        </div>
+                        <button @click="addCompareUrl" v-if="compareUrls.length < 5">+ Add Another</button>
+                        <button @click="compareProducts" :disabled="isLoading || compareUrls.length < 2" style="width: 100%; margin-top: 10px;">
+                            {{ isLoading ? 'Comparing...' : 'Compare Products' }}
+                        </button>
+                    </div>
+                    
+                    <!-- Messages -->
+                    <div v-if="errorMessage" class="error">{{ errorMessage }}</div>
+                    <div v-if="successMessage" class="success">{{ successMessage }}</div>
+                </div>
+                
+                <!-- Results Panel -->
+                <div class="card">
+                    <h2>Analysis Results</h2>
+                    
+                    <div v-if="isLoading" class="loading">
+                        <div class="spinner"></div>
+                        <p>Analyzing reviews...</p>
+                    </div>
+                    
+                    <div v-else-if="analysisResult">
+                        <!-- Overall Sentiment -->
+                        <div class="results">
+                            <div class="stat-box">
+                                <div class="label">Sentiment Score</div>
+                                <div class="value">{{ (analysisResult.analysis.sentiment_score * 100).toFixed(0) }}%</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="label">Reviews Analyzed</div>
+                                <div class="value">{{ analysisResult.analysis.review_count }}</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="label">Average Rating</div>
+                                <div class="value">{{ analysisResult.analysis.avg_rating }} ⭐</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Sentiment Distribution -->
+                        <div style="margin-top: 20px;">
+                            <h3>Sentiment Distribution</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px;">
+                                <div class="sentiment positive">
+                                    <strong>{{ analysisResult.analysis.sentiment_distribution.positive }}</strong>
+                                    <p>Positive</p>
+                                </div>
+                                <div class="sentiment neutral">
+                                    <strong>{{ analysisResult.analysis.sentiment_distribution.neutral }}</strong>
+                                    <p>Neutral</p>
+                                </div>
+                                <div class="sentiment negative">
+                                    <strong>{{ analysisResult.analysis.sentiment_distribution.negative }}</strong>
+                                    <p>Negative</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Top Keywords -->
+                        <div v-if="analysisResult.analysis.top_keywords.length > 0" style="margin-top: 20px;">
+                            <h3>Top Keywords</h3>
+                            <div class="keywords">
+                                <span v-for="kw in analysisResult.analysis.top_keywords.slice(0, 10)" :key="kw.word" class="keyword-tag">
+                                    {{ kw.word }} ({{ kw.frequency }})
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Key Aspects -->
+                        <div v-if="analysisResult.analysis.key_aspects.length > 0" style="margin-top: 20px;">
+                            <h3>Key Aspects</h3>
+                            <ul class="aspect-list">
+                                <li v-for="aspect in analysisResult.analysis.key_aspects" :key="aspect.aspect">
+                                    <span>{{ aspect.aspect }}</span>
+                                    <span>{{ aspect.mentions }} mentions</span>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Recommendations -->
+                        <div v-if="analysisResult.analysis.recommendations.length > 0" style="margin-top: 20px;">
+                            <h3>Recommendations</h3>
+                            <div v-for="(rec, idx) in analysisResult.analysis.recommendations" :key="idx" class="recommendation">
+                                {{ rec }}
+                            </div>
+                        </div>
+                        
+                        <!-- Summary -->
+                        <div v-if="analysisResult.analysis.summary" style="margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 5px;">
+                            <h3>Summary</h3>
+                            <p>{{ analysisResult.analysis.summary }}</p>
+                        </div>
+                    </div>
+                    
+                    <div v-else style="text-align: center; color: #999; padding: 40px;">
+                        <p>Enter a product URL or reviews to see analysis results</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    currentTab: 'url',
+                    productUrl: '',
+                    productTitle: '',
+                    customReview: { text: '', rating: 3 },
+                    customReviews: [],
+                    compareUrls: ['', ''],
+                    isLoading: false,
+                    errorMessage: '',
+                    successMessage: '',
+                    analysisResult: null,
+                    apiBase: 'http://localhost:8000'
+                };
+            },
+            methods: {
+                async analyzeProduct() {
+                    if (!this.productUrl) {
+                        this.errorMessage = 'Please enter a product URL';
+                        return;
+                    }
+                    
+                    this.isLoading = true;
+                    this.errorMessage = '';
+                    this.successMessage = '';
+                    
+                    try {
+                        const response = await axios.post(
+                            `${this.apiBase}/api/products/analyze`,
+                            {
+                                url: this.productUrl,
+                                title: this.productTitle
+                            }
+                        );
+                        
+                        this.analysisResult = response.data.data;
+                        this.successMessage = response.data.message;
+                    } catch (error) {
+                        this.errorMessage = error.response?.data?.detail || 'Analysis failed. Please try again.';
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+                
+                addReview() {
+                    if (this.customReview.text.trim()) {
+                        this.customReviews.push({...this.customReview});
+                        this.customReview = { text: '', rating: 3 };
+                    }
+                },
+                
+                removeReview(idx) {
+                    this.customReviews.splice(idx, 1);
+                },
+                
+                async analyzeCustomReviews() {
+                    if (this.customReviews.length === 0) {
+                        this.errorMessage = 'Please add at least one review';
+                        return;
+                    }
+                    
+                    this.isLoading = true;
+                    this.errorMessage = '';
+                    this.successMessage = '';
+                    
+                    try {
+                        const response = await axios.post(
+                            `${this.apiBase}/api/analyze/custom`,
+                            this.customReviews
+                        );
+                        
+                        this.analysisResult = response.data.data;
+                        this.successMessage = response.data.message;
+                    } catch (error) {
+                        this.errorMessage = error.response?.data?.detail || 'Analysis failed';
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+                
+                addCompareUrl() {
+                    if (this.compareUrls.length < 5) {
+                        this.compareUrls.push('');
+                    }
+                },
+                
+                removeCompareUrl(idx) {
+                    this.compareUrls.splice(idx, 1);
+                },
+                
+                async compareProducts() {
+                    const validUrls = this.compareUrls.filter(url => url.trim());
+                    if (validUrls.length < 2) {
+                        this.errorMessage = 'Please enter at least 2 product URLs';
+                        return;
+                    }
+                    
+                    this.isLoading = true;
+                    this.errorMessage = '';
+                    this.successMessage = '';
+                    
+                    try {
+                        const response = await axios.post(
+                            `${this.apiBase}/api/products/compare`,
+                            { urls: validUrls }
+                        );
+                        
+                        console.log('Comparison result:', response.data);
+                        this.successMessage = 'Comparison completed!';
+                        this.analysisResult = { comparison: response.data.comparison };
+                    } catch (error) {
+                        this.errorMessage = error.response?.data?.detail || 'Comparison failed';
+                    } finally {
+                        this.isLoading = false;
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
